@@ -1,0 +1,39 @@
+# Tools and tasks for working on Agent Mailroom. `mise install` installs the
+# tools; `mise tasks` lists the tasks.
+
+[tools]
+# A pinned Rust version gives the same clippy and rustfmt results on every
+# machine. rust-analyzer is for editors and the rust-analyzer-lsp plugin
+# enabled in .claude/settings.json.
+rust = { version = "1.100.1", components = "clippy,rustfmt,rust-analyzer" }
+# Checks the licenses of the Rust dependencies against deny.toml.
+cargo-deny = "0.22.3"
+# Node and pnpm only manage skills. pnpm matches `packageManager` in
+# package.json, and Node matches .nvmrc.
+node = "26"
+pnpm = "11.25.0"
+
+[tasks.serve]
+description = "Build and run the server and TUI from this checkout"
+run = "cargo run --release --locked -- serve"
+
+[tasks.install]
+description = "Install the agent-mailroom binary into Cargo's bin directory"
+run = "cargo install --path . --locked"
+
+[tasks.fmt]
+description = "Format the Rust code"
+run = "cargo fmt"
+
+[tasks.licenses]
+description = "Check that every Rust dependency has a license deny.toml allows"
+run = "cargo deny --locked check licenses"
+
+[tasks.check]
+description = "Run the formatting check, clippy, the tests and the license check"
+run = [
+  "cargo fmt --check",
+  "cargo clippy --all-targets --all-features --locked -- -D warnings",
+  "cargo test --locked",
+  "cargo deny --locked check licenses",
+]

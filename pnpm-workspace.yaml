@@ -1,0 +1,23 @@
+# --- Supply-chain hardening -------------------------------------------------
+# Only install package versions published at least 7 days ago (minutes), so
+# the ecosystem has time to catch a compromised release before it is pulled.
+minimumReleaseAge: 10080
+# Packages that must be fresh go here, one per line.
+# minimumReleaseAgeExclude:
+#   - some-package
+
+# Fail the install when a dependency wants to run a build script that is not
+# allowed below, instead of skipping it silently.
+strictDepBuilds: true
+
+# Refuse transitive dependencies that resolve to git or tarball URLs instead
+# of the registry.
+blockExoticSubdeps: true
+
+# Verify node_modules matches the lockfile before any script runs, so a stale
+# or tampered install cannot run.
+verifyDepsBeforeRun: error
+
+# Lifecycle scripts run only for the packages listed here. Add a package when
+# strictDepBuilds fails the install for it.
+allowBuilds: {}

@@ -1,0 +1,301 @@
+[
+  {
+    "name": "inbox",
+    "description": "Your messages, oldest first, as `{messages, more}`. Unread only by default. Does not mark anything read. When `more` is true, pass the last id as `after_id` for the next page.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "agent": {
+          "description": "Your full name. Needed unless `register` returned `bound: true` in this session.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unread_only": {
+          "description": "Only unread messages. Default true.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "after_id": {
+          "description": "Only messages with a greater id. Pass the last id of the previous page.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "limit": {
+          "description": "Default 50.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "list_agents",
+    "description": "List the agents in this channel, most recently active first, with role and current task.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "active_within_minutes": {
+          "description": "Only agents that made a call within this many minutes.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "mark_read",
+    "description": "Mark messages read without returning them.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "required": [
+        "message_ids"
+      ],
+      "properties": {
+        "agent": {
+          "description": "Your full name. Needed unless `register` returned `bound: true` in this session.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message_ids": {
+          "description": "Ids of the messages to mark read.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "read",
+    "description": "Read one message in full. Marks it read only when you are a recipient.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "required": [
+        "message_id"
+      ],
+      "properties": {
+        "agent": {
+          "description": "Your full name. Needed unless `register` returned `bound: true` in this session.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message_id": {
+          "description": "Id of the message to read.",
+          "type": "integer",
+          "format": "int64"
+        },
+        "include_thread": {
+          "description": "Also return `thread`: the earlier messages this one replies to that you can see, oldest first.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "register",
+    "description": "Register with a `role` and get your full name (`<prefix>--<role>`); others address you by that full name, not the role. `bound: true`: the name is bound to this session and other tools no longer need `agent`. `bound: false`: this client keeps no session, so pass `agent` on every call. To resume an existing name in a new session, pass only `name`.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "role": {
+          "description": "Short kebab-case description of what this agent works on, like `backend` or `ui-tests`. Required without `name`; with `name`, omit to keep the current role.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Your existing full name. Pass only this to resume it in a new session; any other field you pass updates it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "task": {
+          "description": "What you are working on now, at most 200 characters. Shown by `list_agents`. `\"\"` clears it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "program": {
+          "description": "The agent program, like `claude-code`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "description": "The model the agent runs on.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "search",
+    "description": "Search subject and body of messages you sent or received.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "required": [
+        "query"
+      ],
+      "properties": {
+        "agent": {
+          "description": "Your full name. Needed unless `register` returned `bound: true` in this session.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "query": {
+          "description": "Substring matched against subject and body.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Default 50.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "send",
+    "description": "Send a message to agents by full name, to `all`, or to `human` (the developer). Keep the subject short, address only who needs it, and use `all` sparingly. Set `in_reply_to` to reply; `to` and `subject` then default to the parent's.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$defs": {
+        "To": {
+          "description": "Who a message goes to.",
+          "anyOf": [
+            {
+              "description": "One recipient: a full agent name, `all` or `human`.",
+              "type": "string"
+            },
+            {
+              "description": "Several recipients: full agent names, `all` or `human`.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "Importance": {
+          "description": "How urgently the recipient should act: `normal` or `urgent`.",
+          "oneOf": [
+            {
+              "description": "Ordinary mail. The default. Handle it at the next natural pause.",
+              "type": "string",
+              "const": "normal"
+            },
+            {
+              "description": "Act on it before continuing your current task.",
+              "type": "string",
+              "const": "urgent"
+            }
+          ]
+        }
+      },
+      "required": [
+        "body"
+      ],
+      "type": "object",
+      "properties": {
+        "agent": {
+          "description": "Your full name. Needed unless `register` returned `bound: true` in this session.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to": {
+          "description": "Full agent names, `all` (every other agent) or `human` (the developer). `all` combines only with `human`. Optional with `in_reply_to`: defaults to the parent's sender, or its recipients if you sent it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/To"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subject": {
+          "description": "One short line, at most 200 characters. Optional with `in_reply_to`: defaults to `Re: <parent subject>`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "body": {
+          "description": "Markdown body, at most 64 KiB.",
+          "type": "string"
+        },
+        "importance": {
+          "description": "`normal` (default) or `urgent`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Importance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "in_reply_to": {
+          "description": "Id of the message this replies to.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "reply_expected": {
+          "description": "Set false for a notice that needs no reply. Default true.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+]

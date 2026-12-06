@@ -1,0 +1,116 @@
+[package]
+name = "agent-mailroom"
+version = "0.1.0"
+edition = "2024"
+description = "Mail for the AI coding agents working in one project"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "agent-mailroom"
+path = "src/main.rs"
+
+[dependencies]
+# Async runtime
+# - Runtime for the server, the watch command and tests. `rt-multi-thread`
+#   and `macros` for `#[tokio::main]` and `select!`, `net` for the TCP
+#   listener, `sync` for the store's event broadcast and the events route's
+#   queue, `signal` for Ctrl-C and SIGTERM, `time` for the watch
+#   command's timeouts and reconnect delays, the server's shutdown grace
+#   period and the tests' timeouts
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "signal", "time"] }
+# - Stream adapters for the events route and the watch command:
+#   `ReceiverStream` and `StreamExt::map` turn the route's queue into the SSE
+#   response body, and `StreamExt::next` reads that body in `watch`
+tokio-stream = "0.1"
+# - `CancellationToken`, the one shutdown signal of `serve`. It ends the
+#   events streams, stops the HTTP server and the TUI, and is the token
+#   rmcp's streamable HTTP config takes to close MCP sessions, so the version
+#   matches the one rmcp uses
+tokio-util = "0.7"
+
+# Network
+# - HTTP server and routing for the MCP, events, delivered and healthz
+#   endpoints
+axum = "0.8"
+# - Request and response types shared by axum and rmcp, used to read the
+#   channel name rmcp passes through to tool handlers
+http = "1"
+# - Official Rust MCP SDK. `server` and `macros` for the tool router,
+#   `schemars` for tool input schemas, and the streamable HTTP server
+#   transport with its session manager
+rmcp = { version = "3.6", features = ["server", "macros", "schemars", "transport-streamable-http-server", "transport-streamable-http-server-session"] }
+# - HTTP client for the watch command, for the probe `serve` sends to
+#   /healthz when its port is taken, and for the end-to-end tests. Default
+#   features are off because it only connects to 127.0.0.1, so no TLS stack
+#   is needed. `stream` reads the SSE body as it arrives
+reqwest = { version = "0.13", default-features = false, features = ["stream"] }
+
+# Storage
+# - SQLite access. `bundled` compiles SQLite into the binary, so no system
+#   library is needed
+rusqlite = { version = "0.40", features = ["bundled"] }
+
+# Serialisation
+# - Derives for stored and wire types
+serde = { version = "1", features = ["derive"] }
+# - JSON for tool results, events and .mcp.json. `preserve_order` keeps the
+#   key order of .mcp.json when `setup` rewrites it
+serde_json = { version = "1", features = ["preserve_order"] }
+# - JSON schemas for MCP tool parameters. Must match the major version rmcp
+#   uses
+schemars = "1"
+
+# Terminal UI
+# - Widgets, layout and rendering for the TUI
+ratatui = "0.30"
+# - Terminal input events and raw mode. Matches the version ratatui uses
+crossterm = "0.29"
+
+# Text
+# - Markdown parser for the subset of Markdown the TUI's reader renders in
+#   message bodies. Default features are off: they add the HTML renderer and
+#   the command-line tool, and the TUI uses only the event parser
+pulldown-cmark = { version = "0.13", default-features = false }
+
+# Command line
+# - Argument parsing for serve, setup and watch
+clap = { version = "4", features = ["derive"] }
+
+# Errors and logging
+# - Derive for the store's error enum
+thiserror = "2"
+# - Structured logging in the server
+tracing = "0.1"
+# - Log output: stderr in headless mode, agent-mailroom.log in the data
+#   directory while the TUI runs. `env-filter` reads RUST_LOG
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Utilities
+# - UTC timestamps. Default features are off; `clock` and `std` are enough
+#   for `Utc::now` and RFC 3339 formatting
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# - Random agent name prefixes
+rand = "0.10"
+
+[dev-dependencies]
+# Testing
+# - Temporary project directories for the setup tests and the watch
+#   command's .mcp.json lookup tests
+tempfile = "3"
+
+# Lints for the crate. The checks in CLAUDE.md run clippy with -D warnings, so
+# each "warn" here fails the check.
+[lints.rust]
+unsafe_code = "forbid"
+# Public items have doc comments.
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+# Private items, test modules and file headers have doc comments too; see
+# "Code comments" in the agent-mailroom-rust skill.
+missing_docs_in_private_items = "warn"
+# No unwrap or expect outside tests; lib.rs allows them under cfg(test).
+unwrap_used = "warn"
+expect_used = "warn"
